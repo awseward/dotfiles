@@ -175,6 +175,10 @@
 
   # Create /etc/zshrc that loads the nix-darwin environment.
   programs.zsh.enable = true; # default shell on catalina
+  # nix-darwin's default promptInit activates the `suse` prompt theme (+ prompt_sp),
+  # which truncates the last line of some command output (e.g. `git l5`). Blank it
+  # out so /etc/zshrc sets no theme; our own prompt stands on its own.
+  programs.zsh.promptInit = "";
 
   programs.nix-index.enable = true;
 
