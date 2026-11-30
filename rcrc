@@ -2,8 +2,15 @@
 # shellcheck disable=SC2034,SC1090,SC1091
 
 # Repo scaffolding that must never be symlinked into $HOME. Union across layers
-# (down.sh only exists in the other overlay; harmless to list here).
-EXCLUDES="README.md up.sh down.sh"
+# (down.sh only exists in the other overlay; harmless to list here). The Rectangle
+# plist is data for rectangle-prefs.ysh, not a dotfile to deploy -- excluding it
+# stops rcm leaving an unread symlink at ~/.config/rectangle/.
+#
+# NB: these patterns are matched tag-RELATIVE. rcm treats each tag-* dir as its
+# own source root, so the path to exclude is `config/rectangle/...`, NOT
+# `tag-macos/config/rectangle/...` even though that's where the file lives -- the
+# tag prefix would silently fail to match and the plist would get deployed anyway.
+EXCLUDES="README.md up.sh down.sh config/rectangle/com.knollsoft.Rectangle.plist"
 
 # Per-machine layer composition lives OUTSIDE every repo. ~/.rcrc.local (tracked
 # nowhere, hand-made per machine) sets the stack AND the active tags, e.g.:

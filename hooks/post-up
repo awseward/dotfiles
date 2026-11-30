@@ -1,0 +1,23 @@
+#!/bin/sh
+# rcm post-up hook: runs after every `rcup` for this dotfiles dir.
+#
+# Seed version-controlled app preferences onto a machine that doesn't have them
+# yet (a fresh install). We deliberately DO NOT re-import on machines that already
+# have the domain -- otherwise every rcup would clobber live settings with the
+# repo copy, which is the one-directional overwrite the save/restore split exists
+# to avoid. So repo -> live stays opt-in (`rectangle-prefs.ysh restore`) except
+# for this first-run seed.
+#
+# Exits 0 on any machine where the tooling isn't present (non-macOS, ysh not yet
+# installed, script not deployed), so it never fails an rcup.
+
+script="$HOME/.local/bin/rectangle-prefs.ysh"
+
+command -v ysh >/dev/null 2>&1 || exit 0
+command -v defaults >/dev/null 2>&1 || exit 0
+[ -x "$script" ] || exit 0
+
+if ! defaults read com.knollsoft.Rectangle >/dev/null 2>&1; then
+  echo "post-up: seeding Rectangle prefs on a machine that has none" >&2
+  "$script" restore
+fi

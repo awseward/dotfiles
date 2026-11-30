@@ -1,0 +1,137 @@
+#!/usr/bin/env ysh
+
+# Rectangle's preferences live at ~/Library/Preferences/com.knollsoft.Rectangle.plist,
+# but that file is owned by cfprefsd, not us. cfprefsd flushes by writing a temp
+# file and rename()-ing it over the path, which clobbers any symlink and ignores
+# in-place edits. So we never touch the file directly: `defaults export`/`import`
+# go through the daemon, which is the only reliable way in and out.
+#
+# The authoritative direction here is live -> repo (`save`), run regularly so the
+# committed plist tracks whatever the UI currently has. `restore` (repo -> live)
+# is the opt-in direction, for a fresh machine or an explicit rollback -- it is
+# the only step that overwrites your running settings.
+#
+# TODO: generalize into a domain-agnostic cfprefsd <-> rcm utility. Almost nothing
+# here is actually Rectangle-specific -- the churn filter below is generic AppKit
+# and Sparkle noise that applies to most Mac apps. To generalize, take the domain
+# as an argument (store at config/defaults/<domain>.plist) and add a small registry
+# for the two things that can't be inferred from the domain: the app name to
+# relaunch on restore (e.g. com.knollsoft.Rectangle -> "Rectangle"), and any extra
+# per-app churn patterns on top of the generic baseline. The baseline stays
+# universal; the registry carries only the irreducibly per-app facts. hygiene's
+# snapshot step would then loop over every managed domain. Keeping it single-domain
+# until a second app actually needs this.
+
+const _domain = 'com.knollsoft.Rectangle'
+
+# The repo copy, found relative to this script's real location so it works no
+# matter where rcm symlinks us from. Resolving the tag root (which exists) and
+# appending keeps the path clean even before the plist itself exists.
+var _self      = $(realpath $0)
+var _tag_root  = $(realpath "$(dirname $_self)/../..")
+var _config_dir = "$_tag_root/config/rectangle"
+var _repo_file  = "$_config_dir/$_domain.plist"
+
+# Keys that churn on every launch and carry no real configuration: window and
+# panel geometry, the menu-bar item's position, and Sparkle's update bookkeeping.
+# Stripping them keeps the committed plist diffing only when a setting actually
+# changes. (SUEnableAutomaticChecks / SUAutomaticallyUpdate are genuine settings
+# and are deliberately left in -- they don't match the pattern below.)
+const _volatile = '^(NSWindow Frame |NSNav|NSStatusItem|SULastCheckTime|SUUpdateGroupIdentifier|SUHasLaunchedBefore|SUSkippedVersion)'
+
+proc save {
+  mkdir -v -p $_config_dir
+
+  _p "defaults export $_domain $_repo_file"
+  defaults export $_domain $_repo_file
+
+  _strip_volatile $_repo_file
+
+  # Force XML so git sees readable text, not a binary blob. (defaults export is
+  # usually XML already, but a plutil pass makes it certain.)
+  _p "plutil -convert xml1 $_repo_file"
+  plutil -convert xml1 $_repo_file
+}
+
+proc restore {
+  if boolstatus test -f $_repo_file {
+    _p "defaults import $_domain $_repo_file"
+    defaults import $_domain $_repo_file
+
+    # cfprefsd has the old values cached; a relaunch is what makes the import take.
+    # killall fails harmlessly if Rectangle isn't running, so swallow that.
+    _p 'killall Rectangle; open -a Rectangle'
+    try { killall Rectangle }
+    open -a Rectangle
+  } else {
+    redir >&2 { write -- "No saved prefs at $_repo_file -- run \`$(basename $0) save\` first." }
+    exit 1
+  }
+}
+
+proc help {
+  var f_ = $(basename $0)
+
+  redir >&2 {
+    write -- """
+
+    === Rectangle Prefs ===
+
+    Version-control Rectangle's settings by round-tripping them through
+    \`defaults\`, which is the only path cfprefsd won't fight. See the header
+    comment for why we don't just symlink the plist.
+
+    USAGES
+
+      • $f_ save
+
+        Capture the live settings into the repo (live -> repo), stripping the
+        volatile window-geometry and Sparkle keys. Run this regularly; review
+        and commit the diff.
+
+      • $f_ restore
+
+        Push the committed settings onto this machine (repo -> live) and relaunch
+        Rectangle so they take effect. This overwrites your current settings.
+    """
+  }
+
+  exit 1
+}
+
+# Delete the churny keys from FILE. We enumerate the file's own top-level keys
+# and keep only those matching _volatile, so every key handed to `plutil -remove`
+# is known to exist.
+#
+# We read keys from `plutil -p` rather than converting to JSON: the plist holds a
+# <date> (SULastCheckTime), which has no JSON representation and makes a JSON
+# conversion bail on the whole file. `plutil -p` prints every type, one entry per
+# line, with top-level keys at exactly two spaces of indent -- which the sed below
+# plucks out (nested dict keys sit deeper and are correctly ignored). awk does the
+# matching rather than grep so a no-match still exits 0 instead of tripping errexit.
+#
+# This lives in its own proc because ysh's strict_errexit won't let a pipeline sit
+# directly inside the command sub that feeds the `doomed` assignment.
+proc _volatile_keys (file) {
+  plutil -p $file | sed -nE 's/^  "([^"]+)" => .*/\1/p' | awk -v re=$_volatile '$0 ~ re'
+}
+
+proc _strip_volatile (file) {
+  var doomed = $(_volatile_keys $file)
+  if (doomed === '') { return }
+
+  for key in (doomed.lines()) {
+    _p "plutil -remove '$key'"
+    plutil -remove $key $file
+  }
+}
+
+proc _p (...args) { redir >&2 { write -- "; $[join(args, ' ')]"; } }
+
+# ---
+
+case (ARGV) {
+  (['help']) | (['--help']) | (['-h']) | ([]) { help }
+
+  (else) { runproc @ARGV }
+}

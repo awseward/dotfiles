@@ -7,6 +7,10 @@ proc upgrade {
     mscp.sh
   }
 
+  # Capture tracked app preferences before mutating the system, so the daily run
+  # leaves any UI drift as a reviewable repo diff rather than losing it silently.
+  snapshot
+
   var flake_file = $(realpath "$[ENV.HOME]/.config/nix-darwin/flake.nix")
   var flake_dir = $(dirname "$flake_file")
   var flake = "path:$[flake_dir]#macos"
@@ -41,6 +45,17 @@ proc prune (older_than='30d') {
   exec brew cleanup
 }
 
+proc snapshot {
+  # Round-trip app preferences we version-control (currently just Rectangle)
+  # through `defaults` into the repo. These drift via app UIs with no git trail;
+  # capturing them here turns that drift into a reviewable diff. Add more domains
+  # as they come under management -- see rectangle-prefs.ysh for the mechanism.
+  if boolstatus command -v rectangle-prefs.ysh {
+    _p 'rectangle-prefs.ysh save'
+    rectangle-prefs.ysh save
+  }
+}
+
 proc help {
   var f_ = $(basename $0)
 
@@ -65,6 +80,11 @@ proc help {
 
         Clean up leftover cruft from dependency tools. OLDER_THAN sets the
         nix-collect-garbage window and defaults to 30d (e.g. $f_ prune 7d).
+
+      • $f_ snapshot
+
+        Capture version-controlled app preferences into the repo (also run as
+        part of upgrade). Review and commit the resulting diff.
     """
   }
 }
