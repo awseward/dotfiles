@@ -33,8 +33,6 @@ _source_dir_rec_if_present() {
   fi
 }
 
-_source_file_if_present "$HOME/.nix-profile/etc/profile.d/nix.sh"
-
 # Need to disable this prompt here because nix.sh sets a prompt that interferes
 # with some things, i.e. cuts off the last line of some commands' output;
 # namely: `git l5`
