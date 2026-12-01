@@ -14,7 +14,7 @@ EXCLUDES="README.md up.sh down.sh config/rectangle/com.knollsoft.Rectangle.plist
 
 # Per-machine layer composition lives OUTSIDE every repo. ~/.rcrc.local (tracked
 # nowhere, hand-made per machine) sets the stack AND the active tags, e.g.:
-#   DOTFILES_DIRS="$HOME/.dotfiles $HOME/.dotfiles-other"     # later wins
+#   DOTFILES_DIRS="$HOME/.dotfiles-other $HOME/.dotfiles"     # earlier wins on conflict
 #   TAGS="macos"                                              # else tag-* dirs are skipped
 # This base repo names no overlays and stays ignorant of them; the machine
 # decides what to compose. On a base-only machine just omit ~/.rcrc.local and
