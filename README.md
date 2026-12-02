@@ -11,6 +11,7 @@ On MacOS Sonoma, completely brand new machine, set the following up in order
 1. Install Homebrew
 1. Run brew bundle install
 1. Enable the `macos` tag in `~/.rcrc.local` and run `rcup`
+   - Pass `-K` to `rcup` and `mkrc` (skip hooks) unless the hooks are needed. The post-up hook does unrelated re-linking.
 1. Create ~/projects
 1. Install asdf-vm
 1. Install Nix and set up nix-darwin from the flake (see below)
