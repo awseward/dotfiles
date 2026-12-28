@@ -220,7 +220,7 @@ map <leader>h :History<CR>
 "
 set t_Co=256
 
-colorscheme photon
+colorscheme alabaster
 
 " https://www.reddit.com/r/vim/comments/5416d0/true_colors_in_vim_under_tmux/
 set termguicolors
