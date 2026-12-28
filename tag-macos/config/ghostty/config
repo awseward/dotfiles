@@ -2,7 +2,8 @@
 # bright palette variant, so e.g. `black bold` becomes bright-black (#505050)
 # rather than near-invisible #151515 on the dark background.
 bold-is-bright = true
-config-file = colors
+# Follows macOS light/dark appearance. The previous Afterglow palette is still in ./colors.
+theme = light:Alabaster,dark:alabaster-dark
 copy-on-select = true
 font-family = "PT Mono"
 font-size = 15
