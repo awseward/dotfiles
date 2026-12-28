@@ -60,3 +60,42 @@ The baseline churn filter stays a universal constant; only the extra patterns ar
 
 > [!NOTE]
 > Keep the baseline churn list small and conservative. It's safe for Rectangle, but a blanket `NSWindow Frame` / `NSNav` strip can drop meaningful state for apps that store real config under `NS*` keys (toolbar layouts, saved splits). That's what the per-domain extra-churn column is for — additions on top of the baseline, decided per app at onboarding.
+
+## Externalize the churn patterns (do as part of the steps above)
+
+Today the churn filter is one inline regex, `_volatile`, in `rectangle-prefs.ysh`. It should move into a loaded data file once there is a second domain or the regex stops fitting on a readable line (roughly 15 to 20 alternations). It is not worth doing earlier.
+
+### Proposed shape
+
+- One pattern per line, `#` comments allowed, so each entry records why the key is noise and which app showed it. Example: `com[.]apple[.]WebPrivacy[.]  # WebKit content-rule-list version; appears in apps that embed a web view (seen: Rectangle)`.
+- A baseline file plus the per-domain extras from the registry's `extra-churn` column. Either the registry points at per-domain pattern files, or extras stay inline in the registry; decide at step 1.
+- The script joins the non-comment lines with `|` and feeds the result to the existing `awk` match in `_volatile_keys`. Nothing else in `_strip_volatile` changes.
+- Lives in `config/defaults/`, so the planned `config/defaults/*` exclude already keeps it out of rcm deployment. The script finds it relative to its own real path, as it does for `_repo_file`.
+- Fail closed: a missing or unreadable patterns file aborts `save`. Running with an empty filter would commit all the noise.
+
+### Constraints learned so far
+
+> [!IMPORTANT]
+> Patterns are ERE matched by `awk` against top-level key names, but deletion is by `PlistBuddy`, not `plutil -remove`. `plutil` treats dots as key-path separators and cannot remove keys like `com.apple.WebPrivacy.*`. `PlistBuddy` needs spaces in keys backslash-escaped, and a key containing a colon would still break it (none seen yet).
+
+- In ysh, write a literal dot as `[.]`, not `\.`; a backslash in a plain string is an error (OILS-ERR-20).
+- Only top-level keys are matched, so noise nested inside a dict is not filterable with this design.
+
+### Candidate patterns (observed, not yet adopted)
+
+Found by looking at keys in other apps' live domains on this machine (iTerm2, Ghostty, VS Code). Treat these as leads to verify, not a vetted list.
+
+| Pattern | Seen in | Likely churn? | Note |
+|---|---|---|---|
+| `SUUpdateRelaunchingMarker` | iTerm2 | Yes (inference) | Sparkle bookkeeping set around an update relaunch; same family as the `SU*` keys already stripped. |
+| `SUSendProfileInfo` | iTerm2 | No (inference) | Looks like a genuine user setting (send anonymous system profile). Keep it, like `SUEnableAutomaticChecks`. |
+| `NSWindow Frame ` (any suffix) | iTerm2, several | Yes, already covered | Includes `NSWindow Frame iTerm Window ...`. |
+| `WebKit*` (font settings) | one app | Unclear | Could be real configuration; do not add to the baseline. Decide per app. |
+| `com.apple.WebPrivacy.` | Rectangle | Yes, already covered | Now in `_volatile`. |
+
+Also seen in the global domain (not a managed app, so only relevant if `NSGlobalDomain` is ever onboarded): `NSLinguisticDataAssets*`, `com.apple.gms.availability.*`. These look system-managed. Do not strip them blindly there, because the same prefix family includes real settings such as `NSAutomatic*Enabled` and `com.apple.trackpad.*`.
+
+### Open questions
+
+- Should the baseline be a single file with an `app:` annotation per pattern, or only domain-agnostic patterns in the baseline and everything app-specific in the registry?
+- Is a dry-run mode worth adding (`save --show-stripped`) so a new pattern's effect is visible before it deletes anything from the saved plist?

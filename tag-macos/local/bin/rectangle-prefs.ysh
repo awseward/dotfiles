@@ -33,11 +33,13 @@ var _config_dir = "$_tag_root/config/rectangle"
 var _repo_file  = "$_config_dir/$_domain.plist"
 
 # Keys that churn on every launch and carry no real configuration: window and
-# panel geometry, the menu-bar item's position, and Sparkle's update bookkeeping.
+# panel geometry, the menu-bar item's position, Sparkle's update bookkeeping, and
+# WebKit's content-rule-list version marker (com.apple.WebPrivacy.*), which any
+# app embedding a web view picks up.
 # Stripping them keeps the committed plist diffing only when a setting actually
 # changes. (SUEnableAutomaticChecks / SUAutomaticallyUpdate are genuine settings
 # and are deliberately left in -- they don't match the pattern below.)
-const _volatile = '^(NSWindow Frame |NSNav|NSStatusItem|SULastCheckTime|SUUpdateGroupIdentifier|SUHasLaunchedBefore|SUSkippedVersion)'
+const _volatile = '^(NSWindow Frame |com[.]apple[.]WebPrivacy[.]|NSNav|NSStatusItem|SULastCheckTime|SUUpdateGroupIdentifier|SUHasLaunchedBefore|SUSkippedVersion)'
 
 proc save {
   mkdir -v -p $_config_dir
@@ -121,8 +123,12 @@ proc _strip_volatile (file) {
   if (doomed === '') { return }
 
   for key in (doomed.lines()) {
-    _p "plutil -remove '$key'"
-    plutil -remove $key $file
+    # PlistBuddy, not `plutil -remove`: plutil treats dots in the key as a key
+    # path, so it can't remove keys like com.apple.WebPrivacy.*.
+    # Spaces in a key must be backslash-escaped for PlistBuddy.
+    var escaped = key => replace(" ", "\\ ")
+    _p "PlistBuddy -c 'Delete :$escaped'"
+    /usr/libexec/PlistBuddy -c "Delete :$escaped" $file
   }
 }
 
