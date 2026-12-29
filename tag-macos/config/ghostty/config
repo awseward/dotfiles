@@ -4,6 +4,9 @@
 bold-is-bright = true
 # Follows macOS light/dark appearance. The previous Afterglow palette is still in ./colors.
 theme = light:alabaster-light,dark:alabaster-dark
+# `theme-toggle` writes this untracked file to pin light or dark independent of
+# macOS appearance. Absent, or in auto mode, the line above follows macOS.
+config-file = ?~/.local/state/theme-mode/ghostty
 copy-on-select = true
 font-family = "PT Mono"
 font-size = 15
