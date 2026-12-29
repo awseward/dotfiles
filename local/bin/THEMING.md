@@ -8,6 +8,7 @@ Light/dark Alabaster across the terminal toolchain. Trial branch: `try-alabaster
 - Ghostty: `tag-macos/config/ghostty/config` sets `theme = light:alabaster-light,dark:alabaster-dark`, plus an optional include of the state file to pin a mode. The script reloads Ghostty with `SIGUSR2`. Themes are in `tag-macos/config/ghostty/themes/`.
 - tmux: `tmux-appearance` sources `config/tmux/tmux.{light,dark}.conf`. It runs at startup and from `status-right` (every `status-interval`, currently 1s), and only re-sources on a mode change.
 - nvim (`dchinmay2/alabaster.nvim`), pi (`"theme": "light/dark"` in `~/.pi/agent/settings.json`, not tracked) and delta follow the terminal's reported background. Plain vim still uses photon.
+- pi dark colors are tuned in a custom theme, `~/.pi/agent/themes/alabaster-dark.json` (untracked; a copy of pi's built-in dark theme with higher lightness for the blue/green roles and the `violet` variable changed to a salmon, `okhsl(18 85% 66%)`). The `violet` name is historical; it drives `accent`, `mdCode`, list bullets and `syntaxType`. Verified that pi hot-reads edits to this file.
 - themux is retired; see `archive/themux/README.md`.
 
 ## Planned updates / unverified
