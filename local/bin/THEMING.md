@@ -8,7 +8,7 @@ Light/dark Alabaster across the terminal toolchain. Trial branch: `try-alabaster
 - Ghostty: `tag-macos/config/ghostty/config` sets `theme = light:alabaster-light,dark:alabaster-dark`, plus an optional include of the state file to pin a mode. The script reloads Ghostty with `SIGUSR2`. Themes are in `tag-macos/config/ghostty/themes/`.
 - tmux: `tmux-appearance` sources `config/tmux/tmux.{light,dark}.conf`. It runs at startup and from `status-right` (every `status-interval`, currently 1s), and only re-sources on a mode change.
 - nvim (`dchinmay2/alabaster.nvim`), pi (`"theme": "light/dark"` in `~/.pi/agent/settings.json`, not tracked) and delta follow the terminal's reported background. Plain vim still uses photon.
-- pi dark colors are tuned in a custom theme, `~/.pi/agent/themes/alabaster-dark.json` (untracked; a copy of pi's built-in dark theme with higher lightness for the blue/green roles and the `violet` variable changed to a salmon, `okhsl(20 86% 65%)`). The `violet` name is historical; it drives `accent`, `mdCode`, list bullets and `syntaxType`. Verified that pi hot-reads edits to this file.
+- pi dark colors are tuned in a custom theme, `~/.pi/agent/themes/alabaster-dark.json` (symlinked from `pi/agent/themes/alabaster-dark.json` in this repo; a copy of pi's built-in dark theme with higher lightness for the blue/green roles and the `violet` variable changed to a salmon (see Saved palettes)). The `violet` name is historical; it drives `accent`, `mdCode`, list bullets and `syntaxType`. Verified that pi hot-reads edits to this file.
 - themux is retired; see `archive/themux/README.md`.
 
 ## Planned updates / unverified
@@ -29,3 +29,16 @@ Pending, driven by user feedback while trialing:
 - Decide whether to keep the trial: merge `try-alabaster`, or revert the commits.
 
 Unrelated loose end: `tool-versions` pins `dhall 1.42.0` but the asdf install is broken on macOS. See `~/.agents/handoffs/2026-12-28-dhall-keep-or-let-go.md`.
+
+## Saved palettes
+
+Named snapshots of tuned colors, so a tuning session can be undone without git archaeology. Values are OKHSL (`okhsl(hue saturation% lightness%)`), the format `pi/agent/themes/alabaster-dark.json` uses.
+
+| Name | `violet` variable (accent, inline code, bullets) | Notes |
+|---|---|---|
+| salmon (current) | `okhsl(20 86% 65%)` | Chosen over `okhsl(18 85% 66%)` (too pink), `okhsl(23 88% 64%)` and the original test red `okhsl(25 90% 60%)`. Approx. `#f36d72`. |
+| pi built-in violet | `okhsl(295 50% 67%)` | pi's own dark theme. The custom theme raises it to 72% lightness in the lavender version. |
+
+`blue` (links, keywords) is `okhsl(232 54% 72%)` and `green` (success) is `okhsl(159 59% 72%)` in the current theme; pi's built-ins are both 67%.
+
+To restore the salmon after experimenting: `git -C ~/.dotfiles checkout pi/agent/themes/alabaster-dark.json`.
