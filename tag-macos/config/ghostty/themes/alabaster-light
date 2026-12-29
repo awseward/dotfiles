@@ -1,0 +1,23 @@
+# Built-in Alabaster with ANSI colors darkened for contrast on #f7f7f7 (grays 7/8, yellows, bright variants).
+palette = 0=#000000
+palette = 1=#aa3731
+palette = 2=#448c27
+palette = 3=#8a6100
+palette = 4=#325cc0
+palette = 5=#7a3e9d
+palette = 6=#0083b2
+palette = 7=#555555
+palette = 8=#555555
+palette = 9=#c0302c
+palette = 10=#2f6b14
+palette = 11=#8a6100
+palette = 12=#007acc
+palette = 13=#a020a0
+palette = 14=#00688c
+palette = 15=#000000
+background = #f7f7f7
+foreground = #000000
+cursor-color = #007acc
+cursor-text = #bfdbfe
+selection-background = #bfdbfe
+selection-foreground = #000000
