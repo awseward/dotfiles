@@ -1,0 +1,32 @@
+{
+  "tropic": {
+    "bg": "#004445",
+    "fg": "#ff2e63",
+    "accent1": "#f8b400",
+    "accent2": "#5b8c85"
+  },
+  "indie": {
+    "bg": "#1c4364",
+    "fg": "#71eeb8",
+    "accent1": "#f69974",
+    "accent2": "#f69974"
+  },
+  "smoke": {
+    "bg": "#454c4b",
+    "fg": "#6f7b76",
+    "accent1": "#c8cacf",
+    "accent2": "#837b68"
+  },
+  "contrast": {
+    "bg": "#1a1423",
+    "fg": "#ffffff",
+    "accent1": "#ff715b",
+    "accent2": "#1ea896"
+  },
+  "toad": {
+    "bg": "#3a4538",
+    "fg": "#e4dfa2",
+    "accent1": "#dd9c32",
+    "accent2": "#8b9b81"
+  }
+}
