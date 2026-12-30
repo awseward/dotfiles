@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 
+# ^T: fzf's file-path picker (inserts the selected path(s) at the cursor).
+# Preview files with bat; ^T also lists directories, which bat can't render, so
+# those get a one-level eza listing.
+export FZF_CTRL_T_OPTS="--preview '[ -d {} ] && eza --color=always --icons=never -1 {} || bat --color=always --style=numbers --line-range=:300 {}'"
+
 # jr: [J]ump to [R]epo
 #
 # NOTE: This assumes a convention of repositories being located in:
