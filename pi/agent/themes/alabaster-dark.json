@@ -5,9 +5,9 @@
 	"vars": {
 		"text": "okhsl(234 3% 89%)",
 		"muted": "okhsl(229 6% 67%)",
-		"violet": "okhsl(20 86% 65%)",
-		"blue": "okhsl(232 54% 72%)",
-		"green": "okhsl(159 59% 72%)",
+		"violet": "okhsl(20 86% 59%)",
+		"blue": "okhsl(232 54% 66%)",
+		"green": "okhsl(135 79% 66%)",
 		"red": "okhsl(20 72% 67%)",
 		"yellow": "okhsl(83 88% 67%)",
 		"blueBg": "okhsl(233 41% 24%)"
