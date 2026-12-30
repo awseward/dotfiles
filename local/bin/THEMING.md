@@ -36,9 +36,12 @@ Named snapshots of tuned colors, so a tuning session can be undone without git a
 
 | Name | `violet` variable (accent, inline code, bullets) | Notes |
 |---|---|---|
-| salmon (current) | `okhsl(20 86% 65%)` | Chosen over `okhsl(18 85% 66%)` (too pink), `okhsl(23 88% 64%)` and the original test red `okhsl(25 90% 60%)`. Approx. `#f36d72`. |
+| salmon (first pick) | `okhsl(20 86% 65%)` | Chosen over `okhsl(18 85% 66%)` (too pink), `okhsl(23 88% 64%)` and the original test red `okhsl(25 90% 60%)`. Approx. `#f36d72`. |
+| salmon, darker (current, `041f9b3`) | `okhsl(20 86% 59%)` | Tuned with the knobs script; approx. `#f24757`. |
 | pi built-in violet | `okhsl(295 50% 67%)` | pi's own dark theme. The custom theme raises it to 72% lightness in the lavender version. |
 
-`blue` (links, keywords) is `okhsl(232 54% 72%)` and `green` (success) is `okhsl(159 59% 72%)` in the current theme; pi's built-ins are both 67%.
+Current `blue` (links, keywords) is `okhsl(232 54% 66%)` and `green` (success, code blocks) is `okhsl(135 79% 66%)`; before `041f9b3` they were `okhsl(232 54% 72%)` and `okhsl(159 59% 72%)`. Pi's built-ins are both 67%.
 
-To restore the salmon after experimenting: `git -C ~/.dotfiles checkout pi/agent/themes/alabaster-dark.json`.
+This tunes pi's own UI roles (accent, links, success and so on), which is separate from code syntax highlighting (editor and Ghostty use stock Alabaster).
+
+To restore the committed colors after experimenting: `git -C ~/.dotfiles checkout pi/agent/themes/alabaster-dark.json`. The interactive tuner lives untracked at `~/.local/share/theme-knobs/theme_knobs.py`.
