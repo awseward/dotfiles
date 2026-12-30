@@ -36,6 +36,14 @@ scratch() {
 # Like `scratch [ext]`, but after you save and exit EDITOR, put the file's
 # absolute path on the clipboard. For handing a large blob to an agent by path
 # instead of pasting it into the terminal and bloating the scrollback/context.
+#
+# Remote/SSH caveat: `pbcopy` only exists on macOS and writes to the local
+# clipboard. On an SSH host (no pbcopy, or pbcopy of the remote machine) the copy
+# fails or lands in the wrong place. If this is ever used remotely, replace
+# `pbcopy` with an OSC 52 write (terminal sets the clipboard; needs terminal
+# support, and `set -g set-clipboard on` plus passthrough when inside tmux) or
+# `tmux load-buffer -w -`. Note the path would also be a path on the remote host,
+# so it is only useful to an agent running on that same host.
 pbscratch() {
   __ensure_scratch_setup >/dev/null
 
