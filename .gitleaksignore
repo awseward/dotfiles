@@ -1,0 +1,9 @@
+# gitleaks false positives, one fingerprint per line (commit:file:rule:line).
+#
+# dnscrypt-proxy.toml minisign_key values: public keys that verify the DNS resolver lists in the
+# default dnscrypt-proxy config, not secrets. The file was removed in 07771f7 and 71bad15 and is
+# no longer in the tree.
+1c44b629532f22a51a9c4d14daba039a9052cc7a:tag-macos/rcm-exclude/dnscrypt-proxy.toml:generic-api-key:527
+1c44b629532f22a51a9c4d14daba039a9052cc7a:tag-macos/rcm-exclude/dnscrypt-proxy.toml:generic-api-key:535
+1c44b629532f22a51a9c4d14daba039a9052cc7a:tag-macos/rcm-exclude/dnscrypt-proxy.toml:generic-api-key:543
+1c44b629532f22a51a9c4d14daba039a9052cc7a:tag-macos/rcm-exclude/dnscrypt-proxy.toml:generic-api-key:553
