@@ -1,0 +1,25 @@
+# Alabaster Dark. Background, foreground, selection and accent colors are from
+# https://github.com/tonsky/sublime-scheme-alabaster (Alabaster Dark.sublime-color-scheme).
+# The ANSI palette is derived from that scheme's string/constant/definition/comment colors.
+palette = 0=#0e1415
+palette = 1=#cc3333
+palette = 2=#95cb82
+palette = 3=#dfdf8e
+palette = 4=#71ade7
+palette = 5=#cc8bc9
+palette = 6=#708b8d
+palette = 7=#cecece
+palette = 8=#4a5758
+palette = 9=#e06c6c
+palette = 10=#b0e09d
+palette = 11=#cd974b
+palette = 12=#9cc7f0
+palette = 13=#e0a8de
+palette = 14=#8fb0b2
+palette = 15=#ffffff
+background = #0e1415
+foreground = #cecece
+cursor-color = #cd974b
+cursor-text = #0e1415
+selection-background = #293334
+selection-foreground = #cecece

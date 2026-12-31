@@ -5,6 +5,9 @@ call plug#begin()
 
 " Colors
 Plug 'awseward/colors.vim'
+if has('nvim')
+  Plug 'dchinmay2/alabaster.nvim'
+endif
 
 " Editor Utils
 Plug 'bronson/vim-trailing-whitespace'

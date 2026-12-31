@@ -220,7 +220,14 @@ map <leader>h :History<CR>
 "
 set t_Co=256
 
-colorscheme photon
+if has('nvim')
+  " nvim follows the terminal's light/dark mode via &background (kept in sync
+  " by the terminal), so re-apply the scheme whenever it changes.
+  colorscheme alabaster
+  autocmd OptionSet background colorscheme alabaster
+else
+  colorscheme photon
+endif
 
 " https://www.reddit.com/r/vim/comments/5416d0/true_colors_in_vim_under_tmux/
 set termguicolors

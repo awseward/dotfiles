@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Usage: theme-toggle [light|dark|auto]   (no argument: flip light/dark)
+#
+# Terminal light/dark is independent of macOS appearance. State is kept in
+# ~/.local/state/theme-mode/mode (light, dark or auto; auto follows macOS).
+# Ghostty is pinned through an untracked config include and reloaded with
+# SIGUSR2; nvim, pi and delta follow the terminal's reported background; tmux is
+# updated via tmux-appearance.
+set -euo pipefail
+
+dir="${XDG_STATE_HOME:-$HOME/.local/state}/theme-mode"
+mkdir -p "$dir"
+
+macos_mode() {
+  if [ "$(defaults read -g AppleInterfaceStyle 2>/dev/null || true)" = "Dark" ]; then echo dark; else echo light; fi
+}
+current="$(cat "$dir/mode" 2>/dev/null || echo auto)"
+[ "$current" = auto ] && effective="$(macos_mode)" || effective="$current"
+
+case "${1:-}" in
+  light|dark|auto) new="$1" ;;
+  "") if [ "$effective" = dark ]; then new=light; else new=dark; fi ;;
+  *) echo "usage: theme-toggle [light|dark|auto]" >&2; exit 2 ;;
+esac
+
+echo "$new" > "$dir/mode"
+case "$new" in
+  light) echo "theme = alabaster-light" > "$dir/ghostty" ;;
+  dark)  echo "theme = alabaster-dark"  > "$dir/ghostty" ;;
+  auto)  : > "$dir/ghostty" ;;
+esac
+
+pkill -USR2 -x ghostty || echo "ghostty not running or not reloaded; press Cmd+Shift+, in it" >&2
+tmux-appearance 2>/dev/null || true
+echo "theme: $new"

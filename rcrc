@@ -13,7 +13,7 @@
 #
 # Python bytecode: rcm ignores .gitignore, so a __pycache__ in a source tree (for example a skill's
 # scripts) would be linked into $HOME.
-EXCLUDES="README.md up.sh down.sh config/rectangle/com.knollsoft.Rectangle.plist */__pycache__/*"
+EXCLUDES="README.md up.sh down.sh config/rectangle/com.knollsoft.Rectangle.plist */__pycache__/* archive archive/* local/bin/THEMING.md"
 
 # Per-machine layer composition lives OUTSIDE every repo. ~/.rcrc.local (tracked
 # nowhere, hand-made per machine) sets the stack AND the active tags, e.g.:

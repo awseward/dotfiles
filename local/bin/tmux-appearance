@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Apply the tmux light or dark colors for the current theme mode.
+# Run from status-right (see tmux.conf), so it re-checks every status-interval
+# and only re-sources a colors file when the mode has changed. Prints nothing.
+set -euo pipefail
+
+# Pinned by theme-toggle, else follow macOS appearance.
+mode="$(cat "${XDG_STATE_HOME:-$HOME/.local/state}/theme-mode/mode" 2>/dev/null || echo auto)"
+if [ "$mode" = auto ]; then
+  if [ "$(defaults read -g AppleInterfaceStyle 2>/dev/null || true)" = "Dark" ]; then
+    mode=dark
+  else
+    mode=light
+  fi
+fi
+
+current="$(tmux show-option -gqv @appearance)"
+[ "$current" = "$mode" ] && exit 0
+
+tmux set-option -g @appearance "$mode"
+tmux source-file "$HOME/.config/tmux/tmux.$mode.conf"
