@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Run gitleaks on a directory, list the findings (no secret values), and optionally redact every
+# finding in place.
+#
+# Usage: scratch-gitleaks-redact [--apply] [dir]    (default: the scratch dir)
+#
+# Redaction is a literal string replace of each finding's secret with REDACTED, in the file gitleaks
+# flagged. A false positive (a hash, an ID) is replaced too, so read the list before using --apply.
+# Hits inside .git directories are rewritten as plain files, which can corrupt a repo.
+set -uo pipefail
+
+APPLY=0
+if [ "${1:-}" = "--apply" ]; then APPLY=1; shift; fi
+DIR="${1:-${__SCRATCH_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/scratch}}"
+command -v gitleaks >/dev/null || { echo "gitleaks not found" >&2; exit 1; }
+umask 077
+REPORT=$(mktemp "${TMPDIR:-/tmp}/gitleaks-report.XXXXXX")   # contains raw secrets; deleted on exit
+trap 'rm -f "${REPORT}"' EXIT
+
+gitleaks dir "${DIR}" --no-banner --report-format json --report-path "${REPORT}" >/dev/null 2>&1
+python3 - "${REPORT}" "${APPLY}" <<'PY'
+import collections, json, sys
+report, apply = sys.argv[1], sys.argv[2] == "1"
+findings = json.load(open(report)) or []
+print(f"{len(findings)} findings")
+by_file = collections.defaultdict(set)
+for f in findings:
+    secret = f.get("Secret") or ""
+    print(f"{f['File']}:{f['StartLine']}\t{f['RuleID']}\tlen={len(secret)}\t{f.get('Description', '')}")
+    if secret:
+        by_file[f["File"]].add(secret)
+if apply:
+    changed = 0
+    for path, secrets in by_file.items():
+        try:
+            text = open(path, encoding="utf-8").read()
+        except Exception:
+            print(f"SKIPPED (unreadable as text): {path}")
+            continue
+        new = text
+        for s in sorted(secrets, key=len, reverse=True):  # longest first
+            new = new.replace(s, "REDACTED")
+        if new != text:
+            open(path, "w", encoding="utf-8").write(new)
+            changed += 1
+    print(f"redacted in {changed} files")
+else:
+    print("dry run: re-run with --apply to redact every finding above")
+PY

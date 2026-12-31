@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Spot-check the two ambiguous secret rules. Prints file:line and the user or key NAME only;
+# values are never emitted.
+#
+# Usage: scratch-spotcheck [dir]    (default: the scratch dir)
+set -uo pipefail
+
+DIR="${1:-${__SCRATCH_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/scratch}}"
+EX=(--glob '!*.envrc' --glob '!*.pyc' --glob '!**/.git/objects/**')
+strip() { sed -E "s#^${DIR}/##"; }
+
+echo "=== 1. literal curl -u credentials (file:line user) ==="
+rg -n -o --no-ignore --hidden -a --pcre2 "${EX[@]}" -e '(-u|--user)[ =]+["'\'']?[^"'\''$ :]+(?=:[^$])' "${DIR}" | strip
+
+echo
+echo "=== 2. secret-looking assignments with a literal value (file:line key) ==="
+# -o with a lookahead prints only the key name; the value is matched but not printed.
+# Placeholder-looking values are excluded.
+rg -n -o --no-ignore --hidden -a --pcre2 "${EX[@]}" \
+  -e '(?i)[a-z0-9_.-]*(password|passwd|pass|secret|token|api_?key)[a-z0-9_.-]*(?=["'\'']?\s*[:=]\s*["'\'']?(?!\[?(FILTERED|REDACTED)|__REDACTED__|<|\{|\$)[^"'\''\s]{8,}["'\'']?)' \
+  "${DIR}" | strip | awk -F: '{print $1":"$2"\t"$3}'

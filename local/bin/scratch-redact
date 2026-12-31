@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Redact literal credentials in place (no backups). Prints file names and counts only, never values.
+#
+# Usage: scratch-redact [--dry-run] [dir]    (default: the scratch dir)
+#
+# Replaces: the password in `curl -u user:pass`; values of secret-looking keys (password, secret,
+# api_key, token, ...) written as "key": "value" or KEY='value'; and AWS_* credential exports.
+# Does not rewrite git history inside nested repos. Verify afterwards with scratch-spotcheck and
+# gitleaks.
+set -uo pipefail
+
+DRY=0
+if [ "${1:-}" = "--dry-run" ]; then DRY=1; shift; fi
+DIR="${1:-${__SCRATCH_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/scratch}}"
+
+# Perl program, applied per line. Prints the number of substitutions at the end.
+read -r -d '' PROG <<'PERL'
+BEGIN { $n = 0 }
+# 1. curl -u user:password (skip variable references)
+$n += s/(-u|--user)([ =]+)(["']?)([^"'\$ :]+):(?!\$)([^"' ]+)(["']?)/$1$2$3$4:REDACTED$6/g;
+# 2. key: "value" / key=value for secret-looking keys (skip placeholders and tokenizer)
+$n += s/((?i:[a-z0-9_.-]*(?:password|passwd|secret|api_?key|token)[a-z0-9_.-]*)(?<!tokenizer)["']?\s*[:=]\s*["'])(?!\[?FILTERED|__REDACTED__|REDACTED|<|\{|\$)[^"'\s]{8,}(["'])/$1REDACTED$2/g;
+# 3. AWS credential exports
+$n += s/^(\s*(?:export\s+)?AWS_(?:ACCESS_KEY_ID|SECRET_ACCESS_KEY|SESSION_TOKEN)=).*/$1REDACTED/;
+# 4. OPENSEARCH_PASS-style exports (NAME contains PASS, value is a literal)
+$n += s/^(\s*(?:export\s+)?[A-Z0-9_]*PASS[A-Z0-9_]*=["']?)(?!REDACTED|\$)[^"'\s]{6,}(["']?)[ \t]*$/$1REDACTED$2/;
+END { print "$n\n" }
+PERL
+
+total=0
+while IFS= read -r f; do
+  if [ "${DRY}" -eq 1 ]; then
+    c=$(perl -ne "${PROG}" "${f}" 2>/dev/null | tail -1)
+  else
+    c=$(perl -pi -e "${PROG}" "${f}" 2>/dev/null | tail -1)
+  fi
+  if [ -n "${c}" ] && [ "${c}" != 0 ]; then
+    echo "${f#"${DIR}"/}: ${c}"
+    total=$((total + 1))
+  fi
+done < <(rg -il --no-ignore --hidden -a --glob '!**/.git/objects/**' --glob '!**/.git/index' --glob '!*.pyc' \
+  -e '(-u|--user)[ =]|password|passwd|pass|secret|api_?key|token|AWS_' "${DIR}")
+
+suffix=""
+if [ "${DRY}" -eq 1 ]; then suffix=" (dry run, nothing written)"; fi
+echo "files changed${suffix}: ${total}"
+echo "Next: scratch-spotcheck   (nested git history is NOT rewritten)"

@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Build a TSV manifest of a scratch directory: one row per file (git internals summarised per repo).
+
+Usage: scratch-manifest [dir] [out.tsv]
+  dir      default: $__SCRATCH_DIR or ${XDG_CACHE_HOME:-~/.cache}/scratch
+  out.tsv  default: stdout ('-')
+
+Columns: kind top path bytes lines mtime ext tags refs first_line
+  kind: named | random-id | in-dir | git
+  tags: keyword heuristics, NOT intent
+  mtime: unreliable if files were ever rewritten in place (for example by a redaction pass)
+
+Extra tag rules, for example ones naming private or employer-specific code, are read from
+$SCRATCH_MANIFEST_EXTRA_TAGS (default: ${XDG_CONFIG_HOME:-~/.config}/scratch-manifest/extra-tags.tsv).
+Format: one `name<TAB>regex` per line; `#` starts a comment. A name that already exists is OR-combined
+with the built-in rule; a new name adds a tag.
+
+Read the output with csv.QUOTE_NONE (or as plain tab-separated text): some first_line values start
+with a double quote, which breaks default CSV parsing.
+"""
+import datetime
+import os
+import re
+import sys
+
+default_dir = os.environ.get('__SCRATCH_DIR') or os.path.join(
+    os.environ.get('XDG_CACHE_HOME') or os.path.expanduser('~/.cache'), 'scratch')
+root = os.path.expanduser(sys.argv[1]) if len(sys.argv) > 1 else default_dir
+out = sys.argv[2] if len(sys.argv) > 2 else '-'
+
+RAND = re.compile(r'^[A-Za-z0-9]{8}\.scratch\.')
+TAGS = {
+    'opensearch': r'(?i)opensearch|elasticsearch|_search\b|_msearch|_cat/|_reindex|\bkibana\b|\bes__|_bulk',
+    'sqs-sns': r'(?i)\bsqs\b|\bsns\b',
+    'sidekiq': r'(?i)sidekiq|perform_async|Sidekiq::',
+    'rails-console': r'ActiveRecord|Rails\.|\.pluck\b|find_each',
+    'shards': r'(?i)\bshard_[a-z]\b',
+    'backfill': r'(?i)backfill',
+    'reindex': r'(?i)reindex|\brfs\b',
+    'sql': r'(?i)\bselect\b.+\bfrom\b|\binsert into\b|\bupdate\b.+\bset\b',
+    'curl': r'\bcurl\b',
+    'jq': r'\bjq\b',
+    'aws': r'(?i)\baws\b|\bs3\b|cloudwatch|\bssm\b',
+    'pandas-py': r'(?i)import pandas|\.py\b|python',
+    'csv-data': r'(?i)\.csv|\.tsv|\.ndjson',
+    'timing-perf': r'Benchmark|clock_gettime|latency|\bp50\b|\bp95\b',
+    'company-scoped': r'company_id|project_id',
+    'logs': r'\d{4}-\d\d-\d\dT\d\d:\d\d.*(INFO|WARN|ERROR)',
+}
+
+
+def scoped(pattern):
+    """Turn a leading global (?i) into a scoped (?i:...) so patterns can be OR-combined."""
+    return '(?i:' + pattern[4:] + ')' if pattern.startswith('(?i)') else '(?:' + pattern + ')'
+
+
+extra_path = os.environ.get('SCRATCH_MANIFEST_EXTRA_TAGS') or os.path.join(
+    os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config'), 'scratch-manifest', 'extra-tags.tsv')
+if os.path.isfile(extra_path):
+    with open(extra_path) as fh:
+        for raw in fh:
+            raw = raw.rstrip('\n')
+            if not raw.strip() or raw.lstrip().startswith('#') or '\t' not in raw:
+                continue
+            name, rx = raw.split('\t', 1)
+            TAGS[name] = scoped(TAGS[name]) + '|' + scoped(rx) if name in TAGS else rx
+COMPILED = {k: re.compile(scoped(r) if k in TAGS else r) for k, r in TAGS.items()}
+
+REFS = re.compile(r'\b(?:[A-Z]{2,10}-\d{2,5}|inc-\d+|INC-\d+)\b')
+NO_FIRST = {'.json', '.ndjson', '.csv', '.tsv', '.envrc', '.pyc', '.jq5', '.json5'}
+
+
+def first_line(text):
+    for line in text.splitlines():
+        s = line.strip()
+        if not s or s.startswith('#!') or s == '---':
+            continue
+        s = re.sub(r'[A-Za-z0-9+/_=-]{24,}', '<long>', s)
+        return s[:100].replace('\t', ' ')
+    return ''
+
+
+def row(kind, top, path, full):
+    st = os.stat(full)
+    size = st.st_size
+    ext = os.path.splitext(path)[1].lower()
+    if os.path.basename(path) == '.envrc':
+        ext = '.envrc'
+    lines = tags = refs = first = ''
+    if size <= 20_000_000 and ext != '.pyc':
+        try:
+            with open(full, errors='ignore') as fh:
+                text = fh.read(200_000)
+            if '\0' not in text[:2000]:
+                with open(full, errors='ignore') as fh:
+                    lines = str(sum(1 for _ in fh))
+                tags = ';'.join(k for k, rx in COMPILED.items() if rx.search(text))
+                refs = ';'.join(sorted(set(REFS.findall(path + '\n' + text)))[:5])
+                if ext not in NO_FIRST and size <= 5_000_000:
+                    first = first_line(text)
+        except OSError:
+            pass
+    mtime = datetime.datetime.fromtimestamp(st.st_mtime).strftime('%Y-%m-%d')
+    return [kind, top, path, str(size), lines, mtime, ext, tags, refs, first]
+
+
+rows = []
+for entry in sorted(os.listdir(root)):
+    p = os.path.join(root, entry)
+    if os.path.isfile(p):
+        rows.append(row('random-id' if RAND.match(entry) else 'named', '.', entry, p))
+    elif os.path.isdir(p):
+        for r, dirs, fs in os.walk(p):
+            if '.git' in dirs:
+                dirs.remove('.git')
+                g = os.path.join(r, '.git')
+                n = sum(len(f) for _, _, f in os.walk(g))
+                sz = sum(os.path.getsize(os.path.join(a, f)) for a, _, fl in os.walk(g) for f in fl)
+                rows.append(['git', entry, os.path.relpath(g, root), str(sz), '', '', '', '', '',
+                             f'git repo, {n} internal files (not listed)'])
+            for f in sorted(fs):
+                full = os.path.join(r, f)
+                rows.append(row('in-dir', entry, os.path.relpath(full, root), full))
+
+header = ['kind', 'top', 'path', 'bytes', 'lines', 'mtime', 'ext', 'tags', 'refs', 'first_line']
+fh = sys.stdout if out == '-' else open(out, 'w')
+fh.write('\t'.join(header) + '\n')
+for r in rows:
+    fh.write('\t'.join(r) + '\n')
+if out != '-':
+    fh.close()
+print(f'{len(rows)} rows -> {out}', file=sys.stderr)
